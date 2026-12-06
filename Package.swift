@@ -19,8 +19,6 @@ let package = Package(
         .package(
             name: "ASCII"),
         .package(
-            name: "Codable"),
-        .package(
             name: "Stream"),
     ],
     targets: [
@@ -37,16 +35,10 @@ let package = Package(
             dependencies: [
                 .target(name: "Constants"),
                 .product(name: "ASCII", package: "ascii"),
-                .product(name: "Codable", package: "codable"),
                 .product(name: "Stream", package: "stream"),
             ],
             swiftSettings: [
                 .treatWarning("EmbeddedRestrictions", as: .error)
-            ]),
-        .testTarget(
-            name: "Tests",
-            dependencies: [
-                .target(name: "JSON"),
             ]),
         .executableTarget(
             name: "Benchmarks",
