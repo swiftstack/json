@@ -131,7 +131,14 @@ extension JSON.Decoder {
         }
         try enterContainer()
         defer { depth &-= 1 }
-        var result = UniqueArray<T>()
+        // One allocation for the result: the element count is walked out of
+        // the masks first, so the buffer never grows and moves its elements.
+        let count = try countArrayElements()
+        var result = UniqueArray<T>(capacity: count)
+        skipWhitespace()
+        guard currentByte == .openBracket else {
+            throw JSON.DecodeError.unexpectedToken(offset: offset)
+        }
         offset &+= 1
         skipWhitespace()
         if currentByte == .closeBracket {
@@ -151,6 +158,34 @@ extension JSON.Decoder {
                 return result
             }
             throw JSON.DecodeError.unexpectedToken(offset: offset)
+        }
+    }
+
+    /// Counts the elements of the array at the cursor.
+    ///
+    /// A copy of the cursor walks the values by mask: containers jump to their
+    /// closer, so the walk costs per element and per bracket, never per byte
+    /// decoded. The caller's cursor does not move.
+    mutating func countArrayElements() throws -> Int {
+        var walk = self
+        walk.skipWhitespace()
+        guard walk.currentByte == .openBracket else {
+            throw JSON.DecodeError.unexpectedToken(offset: walk.offset)
+        }
+        walk.offset &+= 1
+        walk.skipWhitespace()
+        if walk.currentByte == .closeBracket { return 0 }
+        var count = 0
+        while true {
+            try walk.skipValue()
+            count &+= 1
+            walk.skipWhitespace()
+            if walk.currentByte == .comma {
+                walk.offset &+= 1
+                walk.skipWhitespace()
+                continue
+            }
+            return count
         }
     }
 
