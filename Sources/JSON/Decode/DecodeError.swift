@@ -54,6 +54,19 @@ extension JSON {
     }
 }
 
+// MARK: - Protocol
+
+extension JSON {
+    /// A type that can be built straight from JSON bytes.
+    ///
+    /// There is no intermediate tree: `decode(from:)` reads the fields it
+    /// wants out of the input and everything else is skipped by jumping over
+    /// it in the structural masks.
+    public protocol Decodable: ~Copyable {
+        static func decode(from decoder: inout JSON.Decoder) throws -> Self
+    }
+}
+
 // MARK: - Number
 
 extension JSON {
