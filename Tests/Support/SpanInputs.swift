@@ -5,3 +5,12 @@ extension JSON {
         try JSON.index(input.span)
     }
 }
+
+extension JSON {
+    static func structure(
+        _ input: [UInt8],
+        borrowing index: borrowing JSON.StructuralIndex
+    ) -> JSON.StructuralTape {
+        JSON.structure(input.span, borrowing: index)
+    }
+}
