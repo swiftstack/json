@@ -326,6 +326,50 @@ extension JSON {
             return parsed.number
         }
 
+        /// Advances past a number without converting it.
+        ///
+        /// Accepts exactly the syntax `decodeNumber` accepts, but never adds
+        /// up the digits and never builds a `Double`: a value too large to
+        /// represent is still skipped correctly. The cursor must be on the
+        /// first byte of the number.
+        mutating func skipNumber() throws {
+            let start = offset
+            var position = start
+            if position < input.count, byte(at: position) == .hyphenMinus {
+                position &+= 1
+            }
+            guard position < input.count, isDigit(byte(at: position)) else {
+                throw JSON.DecodeError.invalidNumber(offset: start)
+            }
+            if byte(at: position) == .zero {
+                position &+= 1
+            } else {
+                while position < input.count, isDigit(byte(at: position)) { position &+= 1 }
+            }
+
+            if position < input.count, byte(at: position) == .period {
+                position &+= 1
+                guard position < input.count, isDigit(byte(at: position)) else {
+                    throw JSON.DecodeError.invalidNumber(offset: start)
+                }
+                while position < input.count, isDigit(byte(at: position)) { position &+= 1 }
+            }
+            if position < input.count,
+               byte(at: position) == .e || byte(at: position) == .E {
+                position &+= 1
+                if position < input.count,
+                   byte(at: position) == .plus || byte(at: position) == .hyphenMinus {
+                    position &+= 1
+                }
+                guard position < input.count, isDigit(byte(at: position)) else {
+                    throw JSON.DecodeError.invalidNumber(offset: start)
+                }
+                while position < input.count, isDigit(byte(at: position)) { position &+= 1 }
+            }
+
+            offset = position
+        }
+
         /// Consumes `literal` if the cursor is on it.
         ///
         /// Four bytes are read as one word and compared at once, the way
@@ -450,7 +494,9 @@ extension JSON {
                     throw JSON.DecodeError.unexpectedToken(offset: offset)
                 }
             default:
-                _ = try decodeNumber()
+                // Only the end of the number matters here: no digits are
+                // added up and no double is built for a value nobody reads.
+                try skipNumber()
             }
         }
     }
