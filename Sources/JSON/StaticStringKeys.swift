@@ -180,3 +180,9 @@ extension JSON.Decoder {
     }
 }
 
+extension JSON.Encoder {
+    @inlinable
+    public mutating func encode(key: StaticString) {
+        encode(key: Span(_unsafeStart: key.utf8Start, count: key.utf8CodeUnitCount))
+    }
+}
