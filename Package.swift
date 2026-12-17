@@ -55,6 +55,14 @@ let package = Package(
                 .enableExperimentalFeature("Lifetimes"),
                 .treatWarning("EmbeddedRestrictions", as: .error)
             ]),
+        .executableTarget(
+            name: "Benchmarks",
+            dependencies: [
+                .target(name: "JSON"),
+            ],
+            path: "./Benchmarks",
+            exclude: ["data"],
+        ),
     ]
 )
 
