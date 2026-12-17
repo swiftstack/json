@@ -250,7 +250,45 @@ extension JSON {
             to end: Int,
             _ expected: Span<UInt8>
         ) -> Bool {
-            bytesEqualTail(from: start, to: end, expected)
+            let count = end &- start
+            guard count >= 8 else {
+                return bytesEqualTail(
+                    from: start,
+                    to: end,
+                    expected)
+            }
+            // One buffer access for the whole compare, then a word at a
+            // time: the per-byte loop paid a bounds check and an index
+            // calculation per byte, and a key compare is on every field.
+            return input.withUnsafeBufferPointer { input in
+                expected.withUnsafeBufferPointer { expected in
+                    guard let inputBase = input.baseAddress,
+                          let expectedBase = expected.baseAddress else {
+                        return false
+                    }
+                    let inputRaw = UnsafeRawPointer(inputBase)
+                    let expectedRaw = UnsafeRawPointer(expectedBase)
+                    var position = 0
+                    while position &+ 8 <= count {
+                        let lhs = inputRaw
+                            .advanced(by: start &+ position)
+                            .loadUnaligned(as: UInt64.self)
+                        let rhs = expectedRaw
+                            .advanced(by: position)
+                            .loadUnaligned(as: UInt64.self)
+                        guard lhs == rhs else { return false }
+                        position &+= 8
+                    }
+                    while position < count {
+                        guard inputBase[start &+ position]
+                            == expectedBase[position] else {
+                            return false
+                        }
+                        position &+= 1
+                    }
+                    return true
+                }
+            }
         }
 
         /// The byte-at-a-time compare for a body shorter than one word.
