@@ -1,5 +1,6 @@
 // swift-tools-version:6.4
 import PackageDescription
+import CompilerPluginSupport
 
 let package = Package(
     name: "JSON",
@@ -20,11 +21,23 @@ let package = Package(
             name: "ASCII"),
         .package(
             name: "UniqueString"),
+        .package(
+            url: "https://github.com/swiftlang/swift-syntax.git",
+            from: "604.0.0"),
     ],
     targets: [
+        .macro(
+            name: "JSONMacrosPlugin",
+            dependencies: [
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+            ]),
         .target(
             name: "JSON",
             dependencies: [
+                .target(name: "JSONMacrosPlugin"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "UniqueString", package: "uniquestring"),
             ],
