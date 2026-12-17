@@ -19,34 +19,29 @@ let package = Package(
         .package(
             name: "ASCII"),
         .package(
-            name: "Stream"),
+            name: "UniqueString"),
     ],
     targets: [
         .target(
-            name: "Constants",
-            dependencies: [
-                .product(name: "ASCII", package: "ascii"),
-            ],
-            swiftSettings: [
-                .treatWarning("EmbeddedRestrictions", as: .error)
-            ]),
-        .target(
             name: "JSON",
             dependencies: [
-                .target(name: "Constants"),
                 .product(name: "ASCII", package: "ascii"),
-                .product(name: "Stream", package: "stream"),
+                .product(name: "UniqueString", package: "uniquestring"),
             ],
             swiftSettings: [
+                .enableExperimentalFeature("Lifetimes"),
                 .treatWarning("EmbeddedRestrictions", as: .error)
             ]),
-        .executableTarget(
-            name: "Benchmarks",
+        .testTarget(
+            name: "Tests",
             dependencies: [
                 .target(name: "JSON"),
+                .product(name: "UniqueString", package: "uniquestring"),
             ],
-            path: "./Benchmarks",
-        ),
+            swiftSettings: [
+                .enableExperimentalFeature("Lifetimes"),
+                .treatWarning("EmbeddedRestrictions", as: .error)
+            ]),
     ]
 )
 
