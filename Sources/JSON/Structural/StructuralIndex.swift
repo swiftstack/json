@@ -498,6 +498,10 @@ extension JSON {
 
         /// Offset just past the container that closes once `depth` open
         /// containers are shut, walking from `index`.
+        ///
+        /// The opener itself is not seen: `depth` says how many containers
+        /// are already open at `index`. Finishing an object from its cursor
+        /// costs the rest of the object, not the whole object again.
         public func containerEnd(from index: Int, depth: Int32) -> Int? {
             guard index >= 0, index < count, depth > 0 else { return nil }
             var depth = depth
@@ -510,6 +514,14 @@ extension JSON {
                     let keep = ~((1 &<< UInt64(first)) &- 1)
                     opens &= keep
                     closes &= keep
+                }
+                let opened = popcount(opens)
+                let closed = popcount(closes)
+                if closed < depth {
+                    depth &+= opened &- closed
+                    word &+= 1
+                    first = 0
+                    continue
                 }
                 var bits = opens | closes
                 while bits != 0 {
@@ -527,20 +539,42 @@ extension JSON {
         }
 
         /// Offset just past the container that starts at `index`.
+        ///
+        /// Walks the two bracket masks only, so an ignored object costs the
+        /// number of brackets in it rather than the number of bytes, and the
+        /// walk stays inside the word masks rather than touching the input.
+        /// A whole word is skipped by popcount unless its closers could bring
+        /// the depth to zero, so the per-bracket walk only runs where the
+        /// container can actually end.
         public func containerEnd(from index: Int) -> Int? {
             guard isOpen(index) else { return nil }
             var depth: Int32 = 1
             var word = wordIndex(index)
             let first = word
+
             while word < wordCount {
                 var opens = openWords[word]
                 var closes = closeWords[word]
                 if word == first {
+                    // Start just after the byte at `index`: the opener itself
+                    // is already counted in `depth`.
                     let lane = index & 63
                     let keep = lane >= 63 ? 0 : ~((1 &<< UInt64(lane &+ 1)) &- 1)
                     opens &= keep
                     closes &= keep
                 }
+                let opened = popcount(opens)
+                let closed = popcount(closes)
+
+                // Even if every closer came first, the depth stays above
+                // zero, so the matching close is not in this word.
+                if closed < depth {
+                    depth &+= opened &- closed
+                    word &+= 1
+                    continue
+                }
+
+                // It may end here: walk the bits of this word.
                 var bits = opens | closes
                 while bits != 0 {
                     let lane = bits.trailingZeroBitCount
