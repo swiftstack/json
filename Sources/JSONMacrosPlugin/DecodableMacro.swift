@@ -34,8 +34,17 @@ struct DecodableMacro: MemberMacro, ExtensionMacro {
         let properties = rawProperties(of: structDecl)
         let locals = try properties.map { try decodeLocal(for: $0) }
 
+        // An initializer declared in the body suppresses the memberwise one
+        // the compiler synthesizes. When there is none, decoding builds the
+        // value through that memberwise initializer and leaves it in place, so
+        // a model can still be constructed to be encoded back. When there is
+        // one, a private helper under `json_` labels cannot collide with it.
+        let hasInitializer = structDecl.memberBlock.members.contains {
+            $0.decl.is(InitializerDeclSyntax.self)
+        }
+
         var members: [DeclSyntax] = []
-        if !properties.isEmpty {
+        if hasInitializer, !properties.isEmpty {
             members.append(
                 DeclSyntax(stringLiteral: try helperInitializer(properties: properties)))
         }
@@ -51,7 +60,7 @@ struct DecodableMacro: MemberMacro, ExtensionMacro {
             code += "    return Self()\n"
         } else {
             let arguments = properties.map { property in
-                "json_\(property.name): \(localName(for: property))"
+                "\(hasInitializer ? "json_" : "")\(property.name): \(localName(for: property))"
             }.joined(separator: ", ")
             code += "    return Self(\(arguments))\n"
         }

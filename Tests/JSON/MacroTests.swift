@@ -107,6 +107,13 @@ struct MacroTests {
         #expect(encoded == Array(#"{"orderId":"A","total":1.5,"paid":true,"customer":{"customerId":7,"name":"Ann","email":"a@b"},"tags":[]}"#.utf8))
     }
 
+    @Test("A model without its own initializer keeps the memberwise one")
+    func memberwise() throws {
+        let value = MacroPublic(id: 1, name: "Ann")
+        let encoded = collected(try JSON.encode(value))
+        #expect(encoded == Array(#"{"id":1,"name":"Ann"}"#.utf8))
+    }
+
     @Test("A public model conforms through the macro")
     func publicModel() throws {
         let value = try JSON.decode(
