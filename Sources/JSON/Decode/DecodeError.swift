@@ -1,3 +1,5 @@
+@_exported import Number
+
 // MARK: - Errors
 
 extension JSON {
@@ -64,19 +66,5 @@ extension JSON {
     /// it in the structural masks.
     public protocol Decodable: ~Copyable {
         static func decode(from decoder: inout JSON.Decoder) throws -> Self
-    }
-}
-
-// MARK: - Number
-
-extension JSON {
-    /// A JSON number in the narrowest exact form.
-    ///
-    /// `Double` alone would lose integers past 2^53, so a number written
-    /// without a fraction or exponent keeps its integer form.
-    public enum Number: Sendable, Equatable {
-        case int(Int)
-        case uint(UInt)
-        case double(Double)
     }
 }

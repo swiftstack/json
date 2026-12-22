@@ -22,6 +22,8 @@ let package = Package(
         .package(
             name: "UniqueString"),
         .package(
+            name: "Number"),
+        .package(
             url: "https://github.com/swiftlang/swift-syntax.git",
             from: "604.0.0"),
     ],
@@ -40,6 +42,7 @@ let package = Package(
                 .target(name: "JSONMacrosPlugin"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "UniqueString", package: "uniquestring"),
+                .product(name: "Number", package: "number"),
             ],
             swiftSettings: [
                 .enableExperimentalFeature("Lifetimes"),

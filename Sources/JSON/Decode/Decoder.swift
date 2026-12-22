@@ -1,4 +1,5 @@
 import ASCII
+import Number
 import UniqueString
 
 // MARK: - Decoder
@@ -313,17 +314,17 @@ extension JSON {
         // MARK: Numbers
 
         /// Reads a number, keeping integers exact when they fit.
-        public mutating func decodeNumber() throws -> JSON.Number {
+        public mutating func decodeNumber() throws -> Number.Value {
             skipWhitespace()
             let start = offset
             // One pass: the value and the extent come from the same scan.
-            guard let parsed = JSON.parseNumberPrefix(
+            guard let parsed = Number.parsePrefix(
                 input.extracting(start..<input.count))
             else {
                 throw JSON.DecodeError.invalidNumber(offset: start)
             }
             offset = start &+ parsed.end
-            return parsed.number
+            return parsed.value
         }
 
         /// Advances past a number without converting it.
